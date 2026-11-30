@@ -63,8 +63,9 @@ struct AccessGuardViewSnapshotTests {
 
         assertSnapshot(
             of: accessGuardView,
-            // Text anti-aliasing differs slightly between iOS simulator runtimes, so allow small perceptual differences.
-            as: .image(perceptualPrecision: 0.98, layout: .device(config: config.deviceConfig)),
+            // Text anti-aliasing differs slightly between iOS simulator runtimes (e.g., iOS 26 and 27),
+            // so allow small perceptual differences and a few strongly differing pixels along glyph and shape edges.
+            as: .image(precision: 0.999, perceptualPrecision: 0.98, layout: .device(config: config.deviceConfig)),
             named: config.testName
         )
     }
