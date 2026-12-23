@@ -130,9 +130,9 @@ The API for using biometric access guards is identical to the one for using code
 ### Code-Based Access Guards
 
 The ``CodeAccessGuard`` takes three forms:
-1. Regular: the user is prompted to define a passcode for the guard, which is then used to unlock the view. (See ``CodeAccessGuard/init(_:codeFormat:isOptional:timeout:)``.)
-2. Fixed-code: the guard's passcode is hardcoded by the app. (See ``CodeAccessGuard/init(_:fixed:timeout:)``.)
-3. Dynamic: closure-based API that allows the app to validate the guard's code entry. (See ``CodeAccessGuard/init(_:timeout:message:format:validate:)``.)
+1. Regular: the user is prompted to define a passcode for the guard, which is then used to unlock the view. (See ``CodeAccessGuard/init(_:codeFormat:isOptional:timeout:enforcement:)``.)
+2. Fixed-code: the guard's passcode is hardcoded by the app. (See ``CodeAccessGuard/init(_:fixed:timeout:enforcement:)``.)
+3. Dynamic: closure-based API that allows the app to validate the guard's code entry. (See ``CodeAccessGuard/init(_:timeout:enforcement:message:format:validate:)``.)
 
 In the example below, we configure the ``AccessGuards`` module with one access guard that uses an access code and is identified by `exampleAccessGuard`.
 The `codeFormat` parameter defines the type of code used, which in this case is a 4-digit numeric code.
@@ -161,6 +161,22 @@ extension AccessGuardIdentifier where AccessGuard == CodeAccessGuard {
     static let exampleAccessGuard: Self = .passcode("edu.stanford.spezi.exampleAccessGuard")
 }
 ```
+
+#### Only Requiring a Code if the Device Is Unprotected
+
+By default, code-based access guards are always enforced.
+If your app only needs its own protection on devices that don't have a device passcode, use ``CodeAccessGuard/Enforcement/ifDeviceUnprotected``:
+
+```swift
+AccessGuards {
+    CodeAccessGuard(.exampleAccessGuard, codeFormat: .numeric(4), enforcement: .ifDeviceUnprotected)
+}
+```
+
+While the device has a passcode, the guard is always unlocked, and the user is neither asked to enter nor to set up a code.
+The device's protection is re-evaluated every time the app enters the foreground.
+
+- Note: This only checks whether the device has a passcode; the user isn't asked to authenticate with it. Use a ``BiometricAccessGuard`` if you want to require authentication within your app.
 
 
 ## Topics

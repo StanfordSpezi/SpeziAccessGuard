@@ -16,19 +16,23 @@ public import SwiftUI
 /// ## Topics
 ///
 /// ### Regular Access Guards
-/// - ``init(_:codeFormat:isOptional:timeout:)``
+/// - ``init(_:codeFormat:isOptional:timeout:enforcement:)``
 ///
 /// ### Fixed-Code Access Guards
-/// - ``init(_:fixed:timeout:)``
+/// - ``init(_:fixed:timeout:enforcement:)``
 /// - ``PasscodeFormat``
 ///
 /// ### Custom-Validation Code Access Guards
-/// - ``init(_:timeout:message:format:validate:)``
+/// - ``init(_:timeout:enforcement:message:format:validate:)``
 /// - ``ValidationResult``
+///
+/// ### Enforcement
+/// - ``Enforcement``
 ///
 /// ### Instance Properties
 /// - ``id``
 /// - ``timeout``
+/// - ``enforcement``
 public struct CodeAccessGuard: _AccessGuardConfig {
     /// The result of evaluating a dynamic access guard against a user-entered passcode.
     ///
@@ -52,6 +56,25 @@ public struct CodeAccessGuard: _AccessGuardConfig {
         }
     }
     
+    /// Defines when an access guard is enforced.
+    ///
+    /// ## Topics
+    /// ### Options
+    /// - ``always``
+    /// - ``ifDeviceUnprotected``
+    public enum Enforcement: Hashable, Sendable {
+        /// The access guard is always enforced.
+        case always
+        
+        /// The access guard is only enforced if the device itself isn't protected by a device passcode.
+        ///
+        /// While the device has a passcode, the access guard is always unlocked, and the user is neither asked to enter nor to set up a code.
+        ///
+        /// The device's protection is determined when the access guard is first used, and re-evaluated every time the app enters the foreground.
+        /// If the user removes the device passcode, the access guard is enforced the next time the app enters the foreground.
+        case ifDeviceUnprotected
+    }
+    
     public enum Kind: Sendable {
         case regular(format: PasscodeFormat)
         case custom(
@@ -63,6 +86,8 @@ public struct CodeAccessGuard: _AccessGuardConfig {
     
     public let id: AccessGuardIdentifier<Self>
     public let timeout: Duration
+    /// When the access guard is enforced.
+    public let enforcement: Enforcement
     let isOptional: Bool
     let kind: Kind
     var format: PasscodeFormat {
@@ -75,6 +100,7 @@ public struct CodeAccessGuard: _AccessGuardConfig {
     init(id: AccessGuardIdentifier<Self>, timeout: Duration, isOptional: Bool, kind: Kind) {
         self.id = id
         self.timeout = timeout
+        self.enforcement = .always
         self.isOptional = isOptional
         self.kind = kind
     }
@@ -101,25 +127,39 @@ public struct CodeAccessGuard: _AccessGuardConfig {
 
 extension CodeAccessGuard {
     /// Creates a passcode-based Access Guard
+    ///
+    /// - parameter id: The access guard's identifier. Don't use the same identifier for multiple access guards.
+    /// - parameter codeFormat: The format of the passcode.
+    /// - parameter isOptional: Whether the access guard should be unlocked if no passcode has been set.
+    /// - parameter timeout: How long the access guard should remain unlocked after the app moves to the background.
+    /// - parameter enforcement: When the access guard is enforced. Use ``Enforcement/ifDeviceUnprotected`` to only require the passcode on devices that don't have a device passcode.
     public init(
         _ id: AccessGuardIdentifier<Self>,
         codeFormat: PasscodeFormat,
         isOptional: Bool = false,
-        timeout: Duration = .minutes(5)
+        timeout: Duration = .minutes(5),
+        enforcement: Enforcement = .always
     ) {
         self.id = id
         self.timeout = timeout
+        self.enforcement = enforcement
         self.isOptional = isOptional
         self.kind = .regular(format: codeFormat)
     }
     
     /// Creates a passcode-based Access Guard that uses a fixed code
+    ///
+    /// - parameter id: The access guard's identifier. Don't use the same identifier for multiple access guards.
+    /// - parameter fixedCode: The code that unlocks the access guard.
+    /// - parameter timeout: How long the access guard should remain unlocked after the app moves to the background.
+    /// - parameter enforcement: When the access guard is enforced. Use ``Enforcement/ifDeviceUnprotected`` to only require the passcode on devices that don't have a device passcode.
     public init(
         _ id: AccessGuardIdentifier<Self>,
         fixed fixedCode: String,
-        timeout: Duration = .minutes(5)
+        timeout: Duration = .minutes(5),
+        enforcement: Enforcement = .always
     ) {
-        self.init(id, timeout: timeout, message: nil, format: .automatic(forFixedCode: fixedCode)) { code in
+        self.init(id, timeout: timeout, enforcement: enforcement, message: nil, format: .automatic(forFixedCode: fixedCode)) { code in
             code == fixedCode ? .valid : .invalid
         }
     }
@@ -164,15 +204,24 @@ extension CodeAccessGuard {
     ///     it'd be able to access (via the [`@Dependency`](https://swiftpackageindex.com/stanfordspezi/spezi/documentation/spezi/module/dependency) API) other Spezi modules,
     ///     thereby giving the access guard validation logic full access to the entire Spezi environment
     ///     and it could use e.g. [SpeziStorage](https://swiftpackageindex.com/StanfordSpezi/SpeziStorage/documentation/) to keep track of the consumed/available codes.
+    ///
+    /// - parameter id: The access guard's identifier. Don't use the same identifier for multiple access guards.
+    /// - parameter timeout: How long the access guard should remain unlocked after the app moves to the background.
+    /// - parameter enforcement: When the access guard is enforced. Use ``Enforcement/ifDeviceUnprotected`` to only require the passcode on devices that don't have a device passcode.
+    /// - parameter message: The title displayed above the code entry field.
+    /// - parameter format: The format of the passcode.
+    /// - parameter validate: Determines whether an entered code unlocks the access guard.
     public init(
         _ id: AccessGuardIdentifier<Self>,
         timeout: Duration = .minutes(5),
+        enforcement: Enforcement = .always,
         message: LocalizedStringResource? = nil, // swiftlint:disable:this function_default_parameter_at_end
         format: PasscodeFormat,
         validate: @escaping @Sendable (String) async -> ValidationResult
     ) {
         self.id = id
         self.timeout = timeout
+        self.enforcement = enforcement
         self.isOptional = false
         self.kind = .custom(message: message, format: format, validate: validate)
     }
