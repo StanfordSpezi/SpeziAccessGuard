@@ -21,6 +21,7 @@ class TestAppDelegate: SpeziAppDelegate {
                 CodeAccessGuard(.test, codeFormat: .numeric(4), isOptional: true, timeout: .seconds(10))
                 CodeAccessGuard(.testFixed, fixed: "1234")
                 CodeAccessGuard(.testAlphanumeric, fixed: "abc123")
+                CodeAccessGuard(.testIfDeviceUnprotected, fixed: "1234", enforcement: .ifDeviceUnprotected)
                 CodeAccessGuard(.testConsumable, format: .numeric(4)) { code in
                     await consumableCodes.validate(code)
                 }
@@ -35,6 +36,7 @@ extension AccessGuardIdentifier where AccessGuard == CodeAccessGuard {
     static let testFixed: Self = .passcode("edu.stanford.spezi.accessguardtests.1.testFixed")
     static let testAlphanumeric: Self = .passcode("edu.stanford.spezi.accessguardtests.1.testAlphanumeric")
     static let testConsumable: Self = .passcode("edu.stanford.spezi.accessguardtests.1.testConsumable")
+    static let testIfDeviceUnprotected: Self = .passcode("edu.stanford.spezi.accessguardtests.1.testIfDeviceUnprotected")
 }
 
 extension AccessGuardIdentifier where AccessGuard == BiometricAccessGuard {

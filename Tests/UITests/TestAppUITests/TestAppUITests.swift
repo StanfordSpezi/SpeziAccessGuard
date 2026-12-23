@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: MIT
 //
 
+import LocalAuthentication
 import XCTest
 
 
@@ -26,6 +27,29 @@ class TestAppUITests: XCTestCase {
         
         XCTAssert(app.staticTexts["Secured with fixed code ..."].waitForExistence(timeout: 2.0))
         XCTAssert(app.staticTexts["Secured with fixed code ..."].isHittable)
+    }
+    
+    
+    func testCodeIfDeviceUnprotected() throws {
+        // We cannot change the simulator's device passcode from within a UI test,
+        // so we test that the access guard matches the current state of the device.
+        let isDeviceProtected = LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+        print("Device is protected: \(isDeviceProtected)")
+        
+        let app = XCUIApplication()
+        app.launch()
+        
+        app.buttons["Access Guarded If Device Unprotected"].tap()
+        
+        if !isDeviceProtected {
+            XCTAssert(app.secureTextFields["Passcode Field"].waitForExistence(timeout: 2.0))
+            XCTAssertFalse(app.staticTexts["Secured if device is unprotected ..."].exists)
+            app.secureTextFields["Passcode Field"].tap()
+            app.secureTextFields["Passcode Field"].typeText("1234")
+        }
+        
+        XCTAssert(app.staticTexts["Secured if device is unprotected ..."].waitForExistence(timeout: 2.0))
+        XCTAssertFalse(app.secureTextFields["Passcode Field"].exists)
     }
     
     

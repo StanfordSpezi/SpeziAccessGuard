@@ -50,6 +50,13 @@ struct ContentView: View {
                             }
                         }
                     }
+                    NavigationLink("Access Guarded If Device Unprotected") {
+                        AccessGuarded(.testIfDeviceUnprotected) {
+                            Color.green.overlay {
+                                Text("Secured if device is unprotected ...")
+                            }
+                        }
+                    }
                     NavigationLink("Access Guarded Biometrics") {
                         AccessGuarded(.testBiometrics) {
                             Color.green.overlay {
